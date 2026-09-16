@@ -375,6 +375,35 @@ TEST(RestApiMessageParserInfoTest, ParseClearinghouseState)
     EXPECT_DOUBLE_EQ(state.assetPositions[0].liquidationPx, 2866.26936529);
 }
 
+// The same payload delivered over a websocket info post arrives wrapped as
+// {"type":"clearinghouseState","data":{...}}; it must parse to the same positions, not to none.
+TEST(RestApiMessageParserInfoTest, ParseClearinghouseStateWrapped)
+{
+    std::string message = R"({"type": "clearinghouseState", "data": {
+        "assetPositions": [
+            {"position": {"coin": "ETH", "entryPx": "2986.3", "positionValue": "100.02765",
+                          "returnOnEquity": "-0.0026789", "szi": "0.0335", "unrealizedPnl": "-0.0134",
+                          "liquidationPx": "2866.26936529"},
+             "type": "oneWay"}
+        ],
+        "marginSummary": {"accountValue": "13109.482328", "totalMarginUsed": "4.967826",
+                           "totalNtlPos": "100.02765", "totalRawUsd": "13009.454678"},
+        "crossMarginSummary": {"accountValue": "13109.482328", "totalMarginUsed": "4.967826",
+                                "totalNtlPos": "100.02765", "totalRawUsd": "13009.454678"},
+        "crossMaintenanceMarginUsed": "1.234",
+        "time": 1708622398623,
+        "withdrawable": "13104.514502"
+    }})";
+
+    RestApiMessageParser parser;
+    auto state = parser.parseClearinghouseState(message);
+
+    EXPECT_DOUBLE_EQ(state.withdrawable, 13104.514502);
+    ASSERT_EQ(state.assetPositions.size(), 1u);
+    EXPECT_EQ(state.assetPositions[0].coin, "ETH");
+    EXPECT_DOUBLE_EQ(state.assetPositions[0].szi, 0.0335);
+}
+
 // Response shape confirmed live against mainnet (POST /info {"type":"activeAssetData",...}):
 // {"user":..,"coin":..,"leverage":{"type":"cross","value":20},"maxTradeSzs":[..,..],
 //  "availableToTrade":[..,..],"markPx":".."}. The isolated-margin HIP-3 dex variant that adds
