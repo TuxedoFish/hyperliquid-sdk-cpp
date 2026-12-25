@@ -209,6 +209,30 @@ TEST(ExchangeRequestBuilderCancel, CancelByCloidWireShape)
     EXPECT_EQ(wire["cloid"], "0x00000000000000000000000000000001");
 }
 
+// Hyperliquid's "fast" flag goes on the action, after "cancels" (the order is part of the signed
+// hash), and must be left out entirely when false: actions hashed with "f": false are rejected.
+TEST(ExchangeRequestBuilderCancel, FastFlagOnlyWhenSet)
+{
+    ExchangeRequestBuilder builder;
+    CancelRequest cancel{"BTC", 12345, 0};
+    CancelByCloidRequest byCloid{"BTC", "0x00000000000000000000000000000001", 0};
+
+    for (const auto& action : {builder.cancelOrder({cancel})["action"],
+                               builder.cancelOrderByCloid({byCloid})["action"]})
+    {
+        EXPECT_FALSE(action.contains("f"));
+    }
+    for (const auto& action : {builder.cancelOrder({cancel}, true)["action"],
+                               builder.cancelOrderByCloid({byCloid}, true)["action"]})
+    {
+        ASSERT_TRUE(action.contains("f"));
+        EXPECT_EQ(action["f"], true);
+        std::vector<std::string> keys;
+        for (auto it = action.begin(); it != action.end(); ++it) keys.push_back(it.key());
+        EXPECT_EQ(keys, (std::vector<std::string>{"type", "cancels", "f"}));
+    }
+}
+
 // --- modifyOrder / batchModifyOrder ---
 
 TEST(ExchangeRequestBuilderModify, UsesOidWhenPresent)

@@ -627,19 +627,19 @@ namespace hyperliquid
 
     void WebsocketApi::cancelOrder(const std::vector<CancelRequest>& cancels,
                                    std::optional<uint64_t> correlationId,
-                                   const std::optional<std::string>& vaultAddress)
+                                   const std::optional<std::string>& vaultAddress, bool fast)
     {
         return impl_->signAndSend(RestEndpointType::CancelOrder,
-                                  impl_->exchangeRequestBuilder.cancelOrder(cancels),
+                                  impl_->exchangeRequestBuilder.cancelOrder(cancels, fast),
                                   vaultAddress, std::nullopt, correlationId);
     }
 
     void WebsocketApi::cancelOrderByCloid(const std::vector<CancelByCloidRequest>& cancels,
                                           std::optional<uint64_t> correlationId,
-                                          const std::optional<std::string>& vaultAddress)
+                                          const std::optional<std::string>& vaultAddress, bool fast)
     {
         return impl_->signAndSend(RestEndpointType::CancelOrderByCloid,
-                                  impl_->exchangeRequestBuilder.cancelOrderByCloid(cancels),
+                                  impl_->exchangeRequestBuilder.cancelOrderByCloid(cancels, fast),
                                   vaultAddress, std::nullopt, correlationId);
     }
 
