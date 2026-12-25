@@ -248,6 +248,7 @@ Legend: ✅ implemented — ⬜ not yet implemented.
 |---|---|---|
 | `l2Book` | ✅ | `L2Book` → `onL2Book` |
 | `bbo` | ✅ | `Bbo` → `onBbo` |
+| `l2` | ✅ | `L2` → `onL2Snapshot` / `onL2Diff` |
 | `trades` | ✅ | `Trades` → `onTrade` |
 | `candle` | ✅ | `Candle` → `onCandle` |
 | `allMids` | ✅ | `AllMids` → `onAllMidsEntry` |
@@ -271,7 +272,7 @@ Legend: ✅ implemented — ⬜ not yet implemented.
 | `fastAssetCtxs` | ✅ | `FastAssetCtxs` → `onFastAssetCtx` |
 | `outcomeMetaUpdates` | ✅ | `OutcomeMetaUpdates` → `onOutcomeMetaUpdate` |
 
-24 of 24 documented channels have full typed parsing. `fastAssetCtxs` payloads are raw-DEFLATE (RFC 1951) compressed on the wire and decompressed internally (zlib) before parsing. `outcomeMetaUpdates`'s `data` is itself an array of discriminated-union entries (one of `outcomeCreated`/`outcomeSettled`/`questionUpdated`/`questionSettled` per entry) - each entry dispatches its own `onOutcomeMetaUpdate` call.
+25 of 25 documented channels have full typed parsing. `fastAssetCtxs` payloads are raw-DEFLATE (RFC 1951) compressed on the wire and decompressed internally (zlib) before parsing. `l2` (subscribe with `{{"c", coin}}`, not `coin`) sends a 20-level snapshot, then diffs that are often compressed the same way; `L2BookBuilder` keeps the book from them. The diff fields are not documented: the reading is inferred from mainnet data and checked against `l2Book` snapshots stamped with the same time (see `L2BookDiff`). `outcomeMetaUpdates`'s `data` is itself an array of discriminated-union entries (one of `outcomeCreated`/`outcomeSettled`/`questionUpdated`/`questionSettled` per entry) - each entry dispatches its own `onOutcomeMetaUpdate` call.
 
 ## Used by
 

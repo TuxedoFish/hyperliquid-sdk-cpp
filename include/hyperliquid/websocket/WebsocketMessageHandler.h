@@ -14,6 +14,9 @@ public:
 
     virtual void onSubscriptionResponse(const SubscriptionResponse&) {}
     virtual void onL2Book(const L2BookSnapshot&) {}
+    // `l2` diff stream: the snapshot sent on subscribe, then diffs (see L2BookDiff, L2BookBuilder).
+    virtual void onL2Snapshot(const L2BookSnapshot&) {}
+    virtual void onL2Diff(const L2BookDiff&) {}
     virtual void onBbo(const BboUpdate&) {}
     virtual void onTrade(const Trade&) {}
     virtual void onCandle(const Candle&) {}

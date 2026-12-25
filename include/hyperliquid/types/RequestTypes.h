@@ -78,6 +78,7 @@ namespace hyperliquid
         AllDexsAssetCtxs,
         FastAssetCtxs,
         OutcomeMetaUpdates,
+        L2,
         Unknown,
     };
 
@@ -86,6 +87,7 @@ namespace hyperliquid
         switch (type)
         {
         case SubscriptionType::L2Book: return "l2Book";
+        case SubscriptionType::L2: return "l2";
         case SubscriptionType::Bbo: return "bbo";
         case SubscriptionType::Trades: return "trades";
         case SubscriptionType::Candle: return "candle";
@@ -139,6 +141,7 @@ namespace hyperliquid
         if (type == "allDexsAssetCtxs") return SubscriptionType::AllDexsAssetCtxs;
         if (type == "fastAssetCtxs") return SubscriptionType::FastAssetCtxs;
         if (type == "outcomeMetaUpdates") return SubscriptionType::OutcomeMetaUpdates;
+        if (type == "l2") return SubscriptionType::L2;
         return SubscriptionType::Unknown;
     }
 
