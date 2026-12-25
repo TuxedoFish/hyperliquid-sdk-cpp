@@ -2139,11 +2139,34 @@ namespace hyperliquid
         ClearinghouseState parseClearinghouseState(const std::string& message)
         {
             padded = simdjson::padded_string(message.data(), message.size());
-            auto doc = parser.iterate(padded);
 
             try
             {
                 validateStructure(message);
+
+                // The REST endpoint returns the state at the top level, but the same payload
+                // arriving over the websocket info post is wrapped as
+                // {"type":"clearinghouseState","data":{...}}. Parsing the wrapper as the state
+                // silently yields an empty assetPositions - indistinguishable from an account
+                // that genuinely holds nothing - so detect the shape and unwrap it.
+                // ondemand is forward-only, hence the separate probe pass before the real parse.
+                bool isWrapped = false;
+                {
+                    auto probe = parser.iterate(padded);
+                    simdjson::ondemand::value dataValue;
+                    if (probe["data"].get(dataValue) == simdjson::SUCCESS &&
+                        dataValue.type().value() == simdjson::ondemand::json_type::object)
+                    {
+                        isWrapped = true;
+                    }
+                }
+
+                auto doc = parser.iterate(padded);
+                if (isWrapped)
+                {
+                    auto inner = doc["data"].get_object().value();
+                    return parseClearinghouseStateObj(inner);
+                }
 
                 auto obj = doc.get_object().value();
                 return parseClearinghouseStateObj(obj);
