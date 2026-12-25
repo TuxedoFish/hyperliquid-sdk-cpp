@@ -59,6 +59,34 @@ namespace hyperliquid
         uint8_t numAsks;
     };
 
+    // One message of the `l2` diff stream after its snapshot. The documented subscription is
+    // {"type":"l2","c":"<coin>"}; the diff's fields are not documented, so this reading is inferred
+    // from live data (verified by rebuilding the book and comparing it with l2Book at the same time):
+    //   r[side] - indices into that side's book *before* this diff, removed first;
+    //   l[side] - then each (px, sz) replaces the level at that price, or is inserted in price order.
+    // A diff stamped at or before the snapshot's time is already in the snapshot. Diffs carry no
+    // order count and no sequence number. px/sz views are valid only during the callback.
+    struct L2DiffLevel
+    {
+        std::string_view px;
+        std::string_view sz;
+    };
+
+    struct L2BookDiff
+    {
+        std::string coin;
+        uint64_t time;
+        std::array<L2DiffLevel, L2_BOOK_MAX_LEVELS> bidLevels;
+        std::array<L2DiffLevel, L2_BOOK_MAX_LEVELS> askLevels;
+        std::array<uint8_t, L2_BOOK_MAX_LEVELS> bidRemovals;
+        std::array<uint8_t, L2_BOOK_MAX_LEVELS> askRemovals;
+        uint8_t numBidLevels;
+        uint8_t numAskLevels;
+        uint8_t numBidRemovals;
+        uint8_t numAskRemovals;
+        bool truncated;  // more levels or removals than L2_BOOK_MAX_LEVELS: the diff can't be applied
+    };
+
     struct BboUpdate
     {
         std::string coin;

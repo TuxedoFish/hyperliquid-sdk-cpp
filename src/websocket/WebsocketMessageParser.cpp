@@ -68,6 +68,11 @@ namespace hyperliquid
                     auto data = doc["data"].get_object().value();
                     crackL2Book(data, listener);
                 }
+                else if (channel == "l2")
+                {
+                    auto data = doc["data"].get_object().value();
+                    crackL2(data, listener);
+                }
                 else if (channel == "bbo")
                 {
                     auto data = doc["data"].get_object().value();
@@ -223,6 +228,107 @@ namespace hyperliquid
         void crackL2Book(simdjson::ondemand::object& data, WebsocketMessageHandler& listener)
         {
             L2BookSnapshot snapshot;
+            fillL2BookSnapshot(data, snapshot);
+            listener.onL2Book(snapshot);
+        }
+
+        // `l2` channel: data is {"s": WsBook} for the snapshot, then {"u": diff} or {"c": base64 of the
+        // raw-DEFLATE diff JSON} for each update.
+        void crackL2(simdjson::ondemand::object& data, WebsocketMessageHandler& listener)
+        {
+            for (auto field : data)
+            {
+                std::string_view key = field.unescaped_key().value();
+                if (key == "s")
+                {
+                    auto obj = field.value().get_object().value();
+                    L2BookSnapshot snapshot;
+                    fillL2BookSnapshot(obj, snapshot);
+                    listener.onL2Snapshot(snapshot);
+                }
+                else if (key == "u")
+                {
+                    auto obj = field.value().get_object().value();
+                    crackL2Diff(obj, listener);
+                }
+                else if (key == "c")
+                {
+                    auto compressed = WebsocketParsingUtils::base64Decode(field.value().get_string().value());
+                    std::string decompressed;
+                    if (!WebsocketParsingUtils::inflateRawDeflate(compressed, decompressed))
+                    {
+                        getLogger()->error("failed to inflate l2 diff payload");
+                        return;
+                    }
+                    validateStructure(decompressed);
+                    simdjson::ondemand::parser localParser;
+                    simdjson::padded_string localPadded(decompressed);
+                    auto localDoc = localParser.iterate(localPadded);
+                    auto obj = localDoc.get_object().value();
+                    crackL2Diff(obj, listener);  // views into localPadded: valid for the callback only
+                }
+            }
+        }
+
+        // {"c": coin, "t": time, "l": [[{"p","s"}...], [...]], "r": [[index...], [...]]} - see L2BookDiff.
+        void crackL2Diff(simdjson::ondemand::object& obj, WebsocketMessageHandler& listener)
+        {
+            L2BookDiff diff{};
+            for (auto field : obj)
+            {
+                std::string_view key = field.unescaped_key().value();
+                if (key == "c")
+                {
+                    diff.coin = std::string(field.value().get_string().value());
+                }
+                else if (key == "t")
+                {
+                    diff.time = field.value().get_uint64().value();
+                }
+                else if (key == "l")
+                {
+                    size_t sideIdx = 0;
+                    auto sides = field.value().get_array().value();
+                    for (auto side : sides)
+                    {
+                        auto* levels = sideIdx == 0 ? &diff.bidLevels : &diff.askLevels;
+                        auto* count = sideIdx == 0 ? &diff.numBidLevels : &diff.numAskLevels;
+                        auto entries = side.get_array().value();
+                        for (auto entry : entries)
+                        {
+                            auto level = entry.get_object().value();
+                            if (*count >= L2_BOOK_MAX_LEVELS) { diff.truncated = true; continue; }
+                            (*levels)[*count].px = level["p"].get_string().value();
+                            (*levels)[*count].sz = level["s"].get_string().value();
+                            (*count)++;
+                        }
+                        if (++sideIdx > 1) break;
+                    }
+                }
+                else if (key == "r")
+                {
+                    size_t sideIdx = 0;
+                    auto sides = field.value().get_array().value();
+                    for (auto side : sides)
+                    {
+                        auto* removals = sideIdx == 0 ? &diff.bidRemovals : &diff.askRemovals;
+                        auto* count = sideIdx == 0 ? &diff.numBidRemovals : &diff.numAskRemovals;
+                        auto entries = side.get_array().value();
+                        for (auto entry : entries)
+                        {
+                            uint64_t index = entry.get_uint64().value();
+                            if (*count >= L2_BOOK_MAX_LEVELS || index >= L2_BOOK_MAX_LEVELS) { diff.truncated = true; continue; }
+                            (*removals)[(*count)++] = static_cast<uint8_t>(index);
+                        }
+                        if (++sideIdx > 1) break;
+                    }
+                }
+            }
+            listener.onL2Diff(diff);
+        }
+
+        void fillL2BookSnapshot(simdjson::ondemand::object& data, L2BookSnapshot& snapshot)
+        {
             snapshot.coin = std::string(data["coin"].get_string().value());
             snapshot.time = data["time"].get_uint64().value();
             snapshot.numBids = 0;
@@ -266,8 +372,6 @@ namespace hyperliquid
                 }
                 sideIdx++;
             }
-
-            listener.onL2Book(snapshot);
         }
 
         void crackBbo(simdjson::ondemand::object& data, WebsocketMessageHandler& listener)

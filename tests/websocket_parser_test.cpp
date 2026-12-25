@@ -16,6 +16,9 @@ namespace
         std::optional<OpenOrdersUpdate> openOrders;
         std::optional<TwapStatesUpdate> twapStates;
         std::optional<L2BookSnapshot> l2Book;
+        std::optional<L2BookSnapshot> l2Snapshot;
+        std::vector<L2BookDiff> l2Diffs;
+        std::vector<std::vector<std::string>> l2DiffLevels;  // copies: the diff's views die with the callback
         std::optional<OutcomeMetaUpdate> outcomeMetaUpdate;
 
         void onUserFundingUpdate(const UserFunding& funding) override
@@ -31,6 +34,20 @@ namespace
         void onWebData3(const WebData3Update& update) override
         {
             webData3 = update;
+        }
+
+        void onL2Snapshot(const L2BookSnapshot& snapshot) override
+        {
+            l2Snapshot = snapshot;
+        }
+
+        void onL2Diff(const L2BookDiff& diff) override
+        {
+            l2Diffs.push_back(diff);
+            std::vector<std::string> levels;
+            for (uint8_t i = 0; i < diff.numBidLevels; i++) levels.push_back("B" + std::string(diff.bidLevels[i].px) + "@" + std::string(diff.bidLevels[i].sz));
+            for (uint8_t i = 0; i < diff.numAskLevels; i++) levels.push_back("A" + std::string(diff.askLevels[i].px) + "@" + std::string(diff.askLevels[i].sz));
+            l2DiffLevels.push_back(levels);
         }
 
         void onClearinghouseState(const ClearinghouseStateUpdate& update) override
@@ -683,4 +700,65 @@ TEST(WebsocketParser, OutcomeMetaUpdatesMultipleEntriesInOneMessage)
     EXPECT_EQ(received[0].settledOutcome, 17424);
     EXPECT_EQ(received[1].type, OutcomeMetaUpdateType::QuestionSettled);
     EXPECT_EQ(received[1].settledQuestion, 823);
+}
+
+// --- l2 diff stream ---
+
+TEST(WebsocketParser, L2SubscriptionTypeRoundTrips)
+{
+    EXPECT_EQ(toString(SubscriptionType::L2), "l2");
+    EXPECT_EQ(stringToSubscriptionType("l2"), SubscriptionType::L2);
+}
+
+TEST(WebsocketParser, L2SnapshotGoesToOnL2SnapshotNotOnL2Book)
+{
+    const std::string message = R"({"channel":"l2","data":{"s":{"coin":"xyz:CRCL","time":1798202601127,"levels":[[{"px":"48.685","sz":"41.08","n":1},{"px":"48.684","sz":"123.243","n":2}],[{"px":"48.69","sz":"25.997","n":2}]]}}})";
+    WebsocketMessageParser parser;
+    CapturingHandler handler;
+    parser.crack(message, handler);
+
+    ASSERT_TRUE(handler.l2Snapshot.has_value());
+    EXPECT_FALSE(handler.l2Book.has_value());
+    EXPECT_EQ(handler.l2Snapshot->coin, "xyz:CRCL");
+    EXPECT_EQ(handler.l2Snapshot->time, 1798202601127u);
+    EXPECT_EQ(handler.l2Snapshot->numBids, 2);
+    EXPECT_EQ(handler.l2Snapshot->numAsks, 1);
+}
+
+// Real mainnet diff, uncompressed ("u") form.
+TEST(WebsocketParser, L2DiffUncompressed)
+{
+    const std::string message = R"({"channel":"l2","data":{"u":{"c":"xyz:CRCL","t":1798202919680,"l":[[{"p":"48.597","s":"41.155"}],[{"p":"48.638","s":"246.7"}]],"r":[[],[1]]}}})";
+    WebsocketMessageParser parser;
+    CapturingHandler handler;
+    parser.crack(message, handler);
+
+    ASSERT_EQ(handler.l2Diffs.size(), 1u);
+    const auto& d = handler.l2Diffs[0];
+    EXPECT_EQ(d.coin, "xyz:CRCL");
+    EXPECT_EQ(d.time, 1798202919680u);
+    EXPECT_EQ(d.numBidRemovals, 0);
+    ASSERT_EQ(d.numAskRemovals, 1);
+    EXPECT_EQ(d.askRemovals[0], 1);
+    EXPECT_FALSE(d.truncated);
+    EXPECT_EQ(handler.l2DiffLevels[0], (std::vector<std::string>{"B48.597@41.155", "A48.638@246.7"}));
+}
+
+// Real mainnet diff, compressed ("c" = base64 of raw DEFLATE) form - the same shape once inflated.
+TEST(WebsocketParser, L2DiffCompressed)
+{
+    WebsocketMessageParser parser;
+    CapturingHandler handler;
+    parser.crack(R"HL({"channel":"l2","data":{"c":"VY69DoJAEITfZerNZndvj/tpaa1syVW2FkYtVMK7CwkEKCff5JsZcUPF5/ur/bW/gPBG1VSySeiSqEfCHXUYRjzmnmf2YiC8lqBs7phoZ7mszFg6OyNdkbNawNRod0bZoIbMUU7SKNtgEE5dPlqj5tWqVtgtzd5GeC6PjZRkXtFAWlqb/g=="}})HL", handler);
+
+    ASSERT_EQ(handler.l2Diffs.size(), 1u);
+    const auto& d = handler.l2Diffs[0];
+    EXPECT_EQ(d.coin, "xyz:CRCL");
+    EXPECT_EQ(d.time, 1798203670145u);
+    EXPECT_EQ(d.numBidLevels, 3);
+    EXPECT_EQ(d.numAskLevels, 3);
+    ASSERT_EQ(d.numBidRemovals, 3);
+    EXPECT_EQ(d.bidRemovals[0], 2);
+    EXPECT_EQ(d.numAskRemovals, 2);
+    EXPECT_FALSE(d.truncated);
 }

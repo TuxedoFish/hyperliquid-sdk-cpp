@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `l2` subscription (`SubscriptionType::L2`, filter `c`): the snapshot goes to `onL2Snapshot`, each
+  diff (plain `u` or compressed `c`) to `onL2Diff` as an `L2BookDiff`. `L2BookBuilder` applies them
+  (removals by index into the previous book, then upserts in price order; a diff stamped at or
+  before the snapshot is already in it) and checks itself against `l2Book` with `matches()`. The
+  diff fields are undocumented; the reading is inferred from mainnet data.
 - `fast` flag on `cancelOrder` / `cancelOrderByCloid` (REST and websocket): sends Hyperliquid's
   `"f": true` so the cancel is prioritized in the mempool (Standard account abstraction only).
 

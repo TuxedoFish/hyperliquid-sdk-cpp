@@ -62,6 +62,7 @@ set(SDK_SOURCES
         src/websocket/PostResponseDispatch.cpp
         src/websocket/WebsocketMessageParser.cpp
         src/websocket/WebsocketParsingUtils.cpp
+        src/websocket/L2BookBuilder.cpp
 
         src/signing/Signing.cpp
         src/signing/SigningHelpers.cpp
@@ -201,6 +202,7 @@ if(HYPERLIQUID_BUILD_TESTS)
     hyperliquid_add_test(schedule_cancel_test)
     hyperliquid_add_test(hip3_liquidator_transfer_test)
     hyperliquid_add_test(websocket_parser_test)
+    hyperliquid_add_test(l2_book_builder_test)
     hyperliquid_add_test(websocket_api_test)
     hyperliquid_add_test(approve_agent_test)
     hyperliquid_add_test(agent_set_abstraction_test)
