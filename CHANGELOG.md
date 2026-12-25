@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `fast` flag on `cancelOrder` / `cancelOrderByCloid` (REST and websocket): sends Hyperliquid's
+  `"f": true` so the cancel is prioritized in the mempool (Standard account abstraction only).
+
 ### Fixed
 
 - `parseClearinghouseState` unwraps the `{"type":"clearinghouseState","data":{...}}` shape that

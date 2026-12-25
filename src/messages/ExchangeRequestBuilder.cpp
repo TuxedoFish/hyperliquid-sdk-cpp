@@ -161,7 +161,7 @@ namespace hyperliquid
         return body;
     }
 
-    nlohmann::ordered_json ExchangeRequestBuilder::cancelOrder(const std::vector<CancelRequest>& cancels) const
+    nlohmann::ordered_json ExchangeRequestBuilder::cancelOrder(const std::vector<CancelRequest>& cancels, bool fast) const
     {
         nlohmann::ordered_json cancelsJson = nlohmann::ordered_json::array();
         for (const auto& cancel : cancels)
@@ -177,6 +177,7 @@ namespace hyperliquid
         nlohmann::ordered_json action;
         action["type"] = "cancel";
         action["cancels"] = cancelsJson;
+        if (fast) action["f"] = true;  // Hyperliquid rejects actions hashed with "f": false, so omit it then
 
         nlohmann::ordered_json body;
         body["action"] = action;
@@ -184,7 +185,7 @@ namespace hyperliquid
     }
 
     nlohmann::ordered_json ExchangeRequestBuilder::cancelOrderByCloid(
-        const std::vector<CancelByCloidRequest>& cancels) const
+        const std::vector<CancelByCloidRequest>& cancels, bool fast) const
     {
         nlohmann::ordered_json cancelsJson = nlohmann::ordered_json::array();
         for (const auto& cancel : cancels)
@@ -200,6 +201,7 @@ namespace hyperliquid
         nlohmann::ordered_json action;
         action["type"] = "cancelByCloid";
         action["cancels"] = cancelsJson;
+        if (fast) action["f"] = true;
 
         nlohmann::ordered_json body;
         body["action"] = action;

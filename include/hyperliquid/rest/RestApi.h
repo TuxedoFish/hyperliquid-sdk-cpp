@@ -125,10 +125,14 @@ public:
                            Grouping grouping,
                            const std::optional<Builder>& builder = std::nullopt,
                            const std::optional<std::string>& vaultAddress = std::nullopt);
+    // fast = true sends Hyperliquid's "fast" flag: the cancel is prioritized in the mempool (Standard
+    // account abstraction only). It can't cancel trigger orders.
     CancelOrderResponse cancelOrder(const std::vector<CancelRequest>& cancels,
-                            const std::optional<std::string>& vaultAddress = std::nullopt);
+                            const std::optional<std::string>& vaultAddress = std::nullopt,
+                            bool fast = false);
     CancelOrderResponse cancelOrderByCloid(const std::vector<CancelByCloidRequest>& cancels,
-                                   const std::optional<std::string>& vaultAddress = std::nullopt);
+                                   const std::optional<std::string>& vaultAddress = std::nullopt,
+                                   bool fast = false);
     SimpleResponse scheduleCancel(const std::optional<uint64_t>& time = std::nullopt,
                           const std::optional<std::string>& vaultAddress = std::nullopt);
     ModifyOrderResponse modifyOrder(const ModifyRequest& modify,
@@ -275,9 +279,11 @@ public:
                          const std::optional<Builder>& builder = std::nullopt,
                          const std::optional<std::string>& vaultAddress = std::nullopt);
     void cancelOrderAsync(const std::vector<CancelRequest>& cancels,
-                          const std::optional<std::string>& vaultAddress = std::nullopt);
+                          const std::optional<std::string>& vaultAddress = std::nullopt,
+                          bool fast = false);
     void cancelOrderByCloidAsync(const std::vector<CancelByCloidRequest>& cancels,
-                                 const std::optional<std::string>& vaultAddress = std::nullopt);
+                                 const std::optional<std::string>& vaultAddress = std::nullopt,
+                                 bool fast = false);
     void scheduleCancelAsync(const std::optional<uint64_t>& time = std::nullopt,
                              const std::optional<std::string>& vaultAddress = std::nullopt);
     void modifyOrderAsync(const ModifyRequest& modify,

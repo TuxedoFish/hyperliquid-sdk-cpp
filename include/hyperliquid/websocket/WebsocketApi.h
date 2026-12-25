@@ -158,12 +158,16 @@ namespace hyperliquid
                                const std::optional<Builder>& builder = std::nullopt,
                                std::optional<uint64_t> correlationId = std::nullopt,
                                const std::optional<std::string>& vaultAddress = std::nullopt);
+        // fast = true sends Hyperliquid's "fast" flag (mempool priority; Standard abstraction only;
+        // can't cancel trigger orders).
         void cancelOrder(const std::vector<CancelRequest>& cancels,
                          std::optional<uint64_t> correlationId = std::nullopt,
-                         const std::optional<std::string>& vaultAddress = std::nullopt);
+                         const std::optional<std::string>& vaultAddress = std::nullopt,
+                         bool fast = false);
         void cancelOrderByCloid(const std::vector<CancelByCloidRequest>& cancels,
                                 std::optional<uint64_t> correlationId = std::nullopt,
-                                const std::optional<std::string>& vaultAddress = std::nullopt);
+                                const std::optional<std::string>& vaultAddress = std::nullopt,
+                                bool fast = false);
         // Schedules an exchange-side cancel-all ("dead man's switch"). Passing no time (or std::nullopt)
         // disarms any previously scheduled cancel; a future unix-ms timestamp arms it.
         void scheduleCancel(const std::optional<uint64_t>& time = std::nullopt,

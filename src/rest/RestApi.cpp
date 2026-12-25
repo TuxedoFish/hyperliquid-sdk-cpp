@@ -528,20 +528,20 @@ PlaceOrderResponse RestApi::placeOrder(const std::vector<OrderRequest>& orders,
 }
 
 CancelOrderResponse RestApi::cancelOrder(const std::vector<CancelRequest>& cancels,
-                                 const std::optional<std::string>& vaultAddress)
+                                 const std::optional<std::string>& vaultAddress, bool fast)
 {
     return RestApiMessageParser().parseCancelOrder(
         impl_->signAndSendSync(RestEndpointType::CancelOrder,
-                                   impl_->exchangeRequestBuilder.cancelOrder(cancels),
+                                   impl_->exchangeRequestBuilder.cancelOrder(cancels, fast),
                                    vaultAddress));
 }
 
 CancelOrderResponse RestApi::cancelOrderByCloid(const std::vector<CancelByCloidRequest>& cancels,
-                                        const std::optional<std::string>& vaultAddress)
+                                        const std::optional<std::string>& vaultAddress, bool fast)
 {
     return RestApiMessageParser().parseCancelOrder(
         impl_->signAndSendSync(RestEndpointType::CancelOrderByCloid,
-                                   impl_->exchangeRequestBuilder.cancelOrderByCloid(cancels),
+                                   impl_->exchangeRequestBuilder.cancelOrderByCloid(cancels, fast),
                                    vaultAddress));
 }
 
@@ -1167,18 +1167,18 @@ void RestApi::placeOrderAsync(const std::vector<OrderRequest>& orders,
 }
 
 void RestApi::cancelOrderAsync(const std::vector<CancelRequest>& cancels,
-                                const std::optional<std::string>& vaultAddress)
+                                const std::optional<std::string>& vaultAddress, bool fast)
 {
     impl_->signAndSend(RestEndpointType::CancelOrder,
-                       impl_->exchangeRequestBuilder.cancelOrder(cancels),
+                       impl_->exchangeRequestBuilder.cancelOrder(cancels, fast),
                        vaultAddress);
 }
 
 void RestApi::cancelOrderByCloidAsync(const std::vector<CancelByCloidRequest>& cancels,
-                                       const std::optional<std::string>& vaultAddress)
+                                       const std::optional<std::string>& vaultAddress, bool fast)
 {
     impl_->signAndSend(RestEndpointType::CancelOrderByCloid,
-                       impl_->exchangeRequestBuilder.cancelOrderByCloid(cancels),
+                       impl_->exchangeRequestBuilder.cancelOrderByCloid(cancels, fast),
                        vaultAddress);
 }
 

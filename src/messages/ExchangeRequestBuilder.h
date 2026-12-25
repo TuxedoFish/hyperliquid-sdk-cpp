@@ -21,9 +21,9 @@ public:
                               Grouping grouping,
                               const std::optional<Builder>& builder = std::nullopt) const;
 
-    nlohmann::ordered_json cancelOrder(const std::vector<CancelRequest>& cancels) const;
+    nlohmann::ordered_json cancelOrder(const std::vector<CancelRequest>& cancels, bool fast = false) const;
 
-    nlohmann::ordered_json cancelOrderByCloid(const std::vector<CancelByCloidRequest>& cancels) const;
+    nlohmann::ordered_json cancelOrderByCloid(const std::vector<CancelByCloidRequest>& cancels, bool fast = false) const;
 
     nlohmann::ordered_json scheduleCancel(const std::optional<uint64_t>& time = std::nullopt) const;
 
